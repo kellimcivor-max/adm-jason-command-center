@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good Morning, Jason — ADM Command Center</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f7;color:#1d1d1f;line-height:1.5}
+.shell{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+.greeting{padding:40px 0 32px}
+.greeting .hello{font-size:36px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.greeting .date{font-size:15px;color:#86868b;margin-top:4px;font-weight:400}
+.greeting .powered{display:inline-flex;align-items:center;gap:6px;background:#1d1d1f;color:#fff;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-top:14px}
+.greeting .powered .dot{width:6px;height:6px;border-radius:50%;background:#34c759;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:32px}
+.kpi-card{background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,0.08),0 8px 24px rgba(0,0,0,0.06);transition:transform .2s ease,box-shadow .2s ease}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 2px 8px rgba(0,0,0,0.1),0 16px 36px rgba(0,0,0,0.08)}
+.kpi-card .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:#86868b;font-weight:600}
+.kpi-card .val{font-size:26px;font-weight:700;margin-top:3px;letter-spacing:-.02em}
+.kpi-card .delta{font-size:12px;margin-top:2px;font-weight:500}
+.up{color:#34c759}.down{color:#d32f2f}.flat{color:#86868b}
+.section{margin-top:32px}
+.section-hdr{font-size:20px;font-weight:700;margin-bottom:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.card{background:#fff;border-radius:14px;padding:26px;box-shadow:0 1px 3px rgba(0,0,0,0.08),0 8px 24px rgba(0,0,0,0.06);margin-bottom:18px}
+.card h3{font-size:16px;font-weight:700;margin-bottom:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.status-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0f0f2}
+.status-row:last-child{border-bottom:none}
+.status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.status-dot.green{background:#34c759}.status-dot.amber{background:#ff9f0a}.status-dot.red{background:#ff3b30}.status-dot.blue{background:#004B87}
+.status-label{font-size:14px;font-weight:500;flex:1}
+.status-meta{font-size:12px;color:#86868b;text-align:right}
+.tag{display:inline-block;font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.04em}
+.tag-green{background:#e8f5e9;color:#2e7d32}.tag-amber{background:#fff3e0;color:#e65100}.tag-red{background:#fde8e8;color:#d32f2f}.tag-blue{background:#e3f2fd;color:#1565c0}.tag-gray{background:#f0f0f2;color:#6e6e73}
+.ask-bar{background:#fff;border-radius:14px;padding:20px 26px;box-shadow:0 1px 3px rgba(0,0,0,0.08),0 8px 24px rgba(0,0,0,0.06);display:flex;align-items:center;gap:14px;margin-bottom:32px;cursor:pointer;transition:box-shadow .2s ease}
+.ask-bar:hover{box-shadow:0 2px 10px rgba(0,0,0,0.1),0 18px 40px rgba(0,0,0,0.08)}
+.ask-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#004B87,#0072CE);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex-shrink:0}
+.ask-text{flex:1}
+.ask-text .prompt{font-size:15px;color:#86868b;font-weight:400}
+.ask-text .hint{font-size:12px;color:#d2d2d7;margin-top:2px}
+.chart-box{height:280px;width:100%}
+.chart-box-sm{height:240px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;padding:10px 12px;border-bottom:2px solid #e8e8ed;color:#1d1d1f;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f2;color:#333}
+tr:hover td{background:#fafafa}
+.agenda-item{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid #f0f0f2}
+.agenda-item:last-child{border-bottom:none}
+.agenda-time{font-size:13px;font-weight:600;color:#004B87;white-space:nowrap;min-width:70px;padding-top:1px}
+.agenda-detail .agenda-title{font-size:14px;font-weight:600;color:#1d1d1f}
+.agenda-detail .agenda-meta{font-size:12px;color:#86868b;margin-top:2px}
+.insight{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f2}
+.insight:last-child{border-bottom:none}
+.insight .ico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.insight .txt{font-size:13px;color:#333;line-height:1.5}
+.insight .txt strong{color:#1d1d1f}
+.prog-wrap{margin-top:8px}
+.prog-label{display:flex;justify-content:space-between;font-size:12px;color:#6e6e73;margin-bottom:4px}
+.prog-bar{height:6px;border-radius:3px;background:#f0f0f2;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.region-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.region-card{background:#fafafa;border-radius:10px;padding:14px 16px;text-align:center;transition:background .2s ease}
+.region-card:hover{background:#f0f0f2}
+.region-card .r-name{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#86868b;font-weight:600}
+.region-card .r-val{font-size:22px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.region-card .r-sub{font-size:11px;color:#6e6e73;margin-top:2px}
+.footer-note{text-align:center;font-size:11px;color:#86868b;margin-top:40px;padding-top:18px;border-top:1px solid #e8e8ed}
+@media screen and (max-width:900px){.kpi-strip{grid-template-columns:repeat(2,1fr)}.grid-2,.grid-3{grid-template-columns:1fr}.region-grid{grid-template-columns:repeat(2,1fr)}}
+@media screen and (max-width:600px){.kpi-strip{grid-template-columns:1fr}.greeting .hello{font-size:26px}}
+@media print{
+  @page{margin:0;size:8.5in 999in}
+  body{margin:0;padding:.4in .6in;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .shell{max-width:100%!important;width:100%!important}
+  .ask-bar{display:none!important}
+  [class*="card"]{padding:18px!important;box-shadow:none!important;border:1px solid rgba(0,0,0,.08)}
+  [class*="grid"],[class*="row"]{gap:10px!important;margin-bottom:20px!important}
+  [class*="chart"]{height:240px!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  button,[role="button"]{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="greeting">
+    <div class="hello">Good morning, Jason.</div>
+    <div class="date">Thursday, April 30 2026 · Chicago, IL · 61°F partly cloudy — ADM Digital & Analytics operations nominal globally</div>
+    <div class="powered"><span class="dot"></span> Powered by Glean Work AI</div>
+  </div>
+  <div class="ask-bar">
+    <div class="ask-icon">✦</div>
+    <div class="ask-text">
+      <div class="prompt">Ask me anything across ADM's digital, analytics, and transformation enterprise…</div>
+      <div class="hint">"What's the latest status on our SAP S/4HANA Nutrition segment rollout?" · "Summarize gen AI use cases deployed in flavor innovation this quarter" · "Which digital programs are behind on our $200–300M cost savings target?"</div>
+    </div>
+  </div>
+  <div class="kpi-strip">
+    <div class="kpi-card"><div class="lbl">Cost Savings Delivered (FY26 YTD)</div><div class="val" style="color:#004B87">$148M</div><div class="delta up">↑ On pace for $200–300M FY26 target · 62% achieved</div></div>
+    <div class="kpi-card"><div class="lbl">Gen AI Use Cases — Production</div><div class="val">34</div><div class="delta up">↑ 12 new deployments Q1 · Flavor + supply chain leading</div></div>
+    <div class="kpi-card"><div class="lbl">SAP S/4HANA Rollout Progress</div><div class="val" style="color:#004B87">78%</div><div class="delta up">↑ Nutrition segment go-live Q3 · Ag Services at 94%</div></div>
+    <div class="kpi-card"><div class="lbl">Data Products in Production</div><div class="val" style="color:#34c759">91</div><div class="delta up">↑ 8 new this quarter · Demand forecasting + trade desk</div></div>
+    <div class="kpi-card"><div class="lbl">Tribal Knowledge Capture Rate</div><div class="val" style="color:#ff9f0a">43%</div><div class="delta flat">— Manufacturing knowledge fragmentation still flagged</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>🌾 Digital & Analytics Program Health — Live Status</h3>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">SAP S/4HANA — Ag Services & Oilseeds</div><div class="status-meta">94% complete · Supply chain integration live</div></div>
+      <div class="status-row"><div class="status-dot amber"></div><div class="status-label">SAP S/4HANA — Nutrition Segment</div><div class="status-meta">78% complete · Q3 go-live target · Data migration in progress</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Gen AI — Flavor Innovation Platform</div><div class="status-meta">14 formulation models live · 3x speed vs manual process</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Demand Forecasting & Trade Analytics</div><div class="status-meta">ML models deployed · Soy, corn, wheat · 91% accuracy</div></div>
+      <div class="status-row"><div class="status-dot amber"></div><div class="status-label">Manufacturing Tribal Knowledge Capture</div><div class="status-meta">43% captured · 12 plants live · Fragmentation risk flagged</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Edge AI & Machine Vision (Plant Ops)</div><div class="status-meta">Pilot at 6 facilities · Quality defect detection at 97%</div></div>
+      <div class="status-row"><div class="status-dot amber"></div><div class="status-label">Enterprise Knowledge Repositories (SharePoint/Teams)</div><div class="status-meta">Siloed across segments · Search productivity gap flagged</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Cybersecurity & Data Privacy (AI Guardrails)</div><div class="status-meta">Proprietary data protection active · 0 AI data incidents</div></div>
+    </div>
+    <div class="card">
+      <h3>📅 Your Day — April 30</h3>
+      <div class="agenda-item"><div class="agenda-time">8:00a</div><div class="agenda-detail"><div class="agenda-title">Digital & Analytics Weekly Leadership Sync</div><div class="agenda-meta">D&A team leads · Q2 program status · Chicago HQ</div></div></div>
+      <div class="agenda-item"><div class="agenda-time">9:30a</div><div class="agenda-detail"><div class="agenda-title">SAP S/4HANA Nutrition Go-Live Review — Q3 Readiness</div><div class="agenda-meta">Kristy Folkwein (CIO) · Nutrition tech leads · Data migration gate</div></div></div>
+      <div class="agenda-item"><div class="agenda-time">11:00a</div><div class="agenda-detail"><div class="agenda-title">Gen AI Flavor Innovation — Q2 Results Presentation</div><div class="agenda-meta">Nutrition Science + Digital · Formulation model performance</div></div></div>
+      <div class="agenda-item"><div class="agenda-time">1:00p</div><div class="agenda-detail"><div class="agenda-title">Glean AI Knowledge Platform — D&A Team Demo</div><div class="agenda-meta">Kelli McIvor (Glean) · Analytics + manufacturing ops · Teams</div></div></div>
+      <div class="agenda-item"><div class="agenda-time">2:30p</div><div class="agenda-detail"><div class="agenda-title">Cost Savings Initiative Review — $200–300M Tracker</div><div class="agenda-meta">CFO office · Operational efficiency workstream leads</div></div></div>
+      <div class="agenda-item"><div class="agenda-time">4:00p</div><div class="agenda-detail"><div class="agenda-title">ADM Ventures — Precision Fermentation Data Strategy</div><div class="agenda-meta">Leticia Goncalves (ADM Ventures) · AI data model alignment</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-hdr">📊 Digital Program Performance — By Segment</div>
+    <div class="grid-2">
+      <div class="card"><h3>Gen AI & Analytics Use Cases — By Business Segment</h3><div id="latencyChart" class="chart-box-sm"></div></div>
+      <div class="card"><h3>Cost Savings Attribution — Digital Initiatives ($M)</h3><div id="bandwidthChart" class="chart-box-sm"></div></div>
+    </div>
+    <div class="card">
+      <h3>Business Segment Digital Coverage Summary</h3>
+      <div class="region-grid">
+        <div class="region-card"><div class="r-name">Ag Services & Oilseeds</div><div class="r-val" style="color:#004B87">94%</div><div class="r-sub">S/4HANA live · Trade analytics deployed</div></div>
+        <div class="region-card"><div class="r-name">Nutrition</div><div class="r-val" style="color:#ff9f0a">78%</div><div class="r-sub">Flavor AI live · S/4HANA Q3 go-live</div></div>
+        <div class="region-card"><div class="r-name">Carbohydrate Solutions</div><div class="r-val" style="color:#34c759">86%</div><div class="r-sub">Sweetener demand forecast live</div></div>
+        <div class="region-card"><div class="r-name">ADM Ventures</div><div class="r-val" style="color:#004B87">61%</div><div class="r-sub">Precision fermentation data strategy</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>🧭 Digital Maturity Posture — ADM Transformation Roadmap</h3><div id="securityRadar" class="chart-box-sm"></div></div>
+    <div class="card">
+      <h3>⚙️ Technology & Platform Health</h3>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">SAP S/4HANA — Ag Services Core (ERP)</div><div class="status-meta">94% complete · Stable · Procurement + logistics live</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Gen AI Flavor Innovation Platform</div><div class="status-meta">99.4% uptime · 14 formulation models in production</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">ML Demand Forecasting (Trade Desk)</div><div class="status-meta">Soy/corn/wheat · 91% accuracy · Daily refresh live</div></div>
+      <div class="status-row"><div class="status-dot amber"></div><div class="status-label">Enterprise Knowledge Repositories (SharePoint/Teams)</div><div class="status-meta">Fragmented across 6 segments · Glean demo today 1:00p</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Edge AI / Machine Vision (Plant Ops)</div><div class="status-meta">6 facility pilots · 97% defect detection · Expanding to 12</div></div>
+      <div class="status-row"><div class="status-dot green"></div><div class="status-label">Data Lake & Analytics Platform (Azure)</div><div class="status-meta">91 data products in prod · 99.7% pipeline uptime</div></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>⚠️ Digital Risk & Compliance Signals — Last 30 Days</h3><div id="threatChart" class="chart-box-sm"></div></div>
+    <div class="card">
+      <h3>🤖 AI & Digital Transformation Pipeline</h3>
+      <table>
+        <thead><tr><th>Initiative</th><th>Owner</th><th>Phase</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Gen AI Flavor Innovation (Nutrition)</td><td>Jason Reynolds</td><td>Production</td><td><span class="tag tag-green">Live</span></td></tr>
+          <tr><td>SAP S/4HANA — Nutrition Go-Live</td><td>ERP Program</td><td>Deploy</td><td><span class="tag tag-amber">At Risk</span></td></tr>
+          <tr><td>Glean AI Knowledge Search (Enterprise)</td><td>D&A Team</td><td>Evaluation</td><td><span class="tag tag-blue">Active</span></td></tr>
+          <tr><td>Edge AI Machine Vision (Plant Ops)</td><td>Ops Tech</td><td>Pilot</td><td><span class="tag tag-green">On Track</span></td></tr>
+          <tr><td>Tribal Knowledge Capture (Mfg)</td><td>Manufacturing D&A</td><td>Scale-up</td><td><span class="tag tag-amber">Review</span></td></tr>
+          <tr><td>Precision Fermentation Data Platform</td><td>ADM Ventures</td><td>Build</td><td><span class="tag tag-blue">On Track</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>🏁 ADM Digital Transformation — Program Tracker</h3>
+      <div style="display:flex;gap:24px;margin-bottom:16px">
+        <div style="text-align:center;flex:1"><div style="font-size:28px;font-weight:700;color:#004B87">$500–750M</div><div style="font-size:11px;color:#86868b;margin-top:2px">Multi-Year Cost Reduction Plan</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:28px;font-weight:700;color:#34c759">34</div><div style="font-size:11px;color:#86868b;margin-top:2px">Gen AI Use Cases Live</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:28px;font-weight:700;color:#ff9f0a">6</div><div style="font-size:11px;color:#86868b;margin-top:2px">Continents · 44K Colleagues</div></div>
+      </div>
+      <div class="prog-wrap"><div class="prog-label"><span>SAP S/4HANA Enterprise Rollout</span><span>78%</span></div><div class="prog-bar"><div class="prog-fill" style="width:78%;background:#004B87"></div></div></div>
+      <div class="prog-wrap" style="margin-top:10px"><div class="prog-label"><span>FY26 Cost Savings ($200–300M target)</span><span>62%</span></div><div class="prog-bar"><div class="prog-fill" style="width:62%;background:#34c759"></div></div></div>
+      <div class="prog-wrap" style="margin-top:10px"><div class="prog-label"><span>Manufacturing Tribal Knowledge Capture</span><span>43%</span></div><div class="prog-bar"><div class="prog-fill" style="width:43%;background:#ff9f0a"></div></div></div>
+      <div class="prog-wrap" style="margin-top:10px"><div class="prog-label"><span>Edge AI / Machine Vision Plant Rollout</span><span>50%</span></div><div class="prog-bar"><div class="prog-fill" style="width:50%;background:#0072CE"></div></div></div>
+    </div>
+    <div class="card"><h3>📊 Digital Cost Savings — Quarterly Ramp ($M)</h3><div id="revenueChart" class="chart-box-sm"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-hdr">✦ AI-Surfaced Insights — Things You Should Know</div>
+    <div class="card">
+      <div class="insight"><div class="ico" style="background:#e3f2fd">🔵</div><div class="txt"><strong>Gen AI flavor innovation platform delivering 3x formulation speed in Nutrition</strong> — The 14 production models are outperforming the FY25 baseline on both speed and quality score. Three CPG customers have cited the platform as a reason for expanding their ingredient contracts. CIO Kristy Folkwein is featuring this as ADM's AI flagship story at the next board Sustainability & Technology Committee review. <em>Your 11:00a presentation is the Q2 proof point — prepare the ROI slide for executive escalation.</em></div></div>
+      <div class="insight"><div class="ico" style="background:#fff3e0">🟡</div><div class="txt"><strong>SAP S/4HANA Nutrition segment go-live is at risk — data migration quality gate flagged</strong> — Master data harmonization across 9 Nutrition sub-business units is 78% complete, but 3 legacy product hierarchies have conflicting records. Q3 go-live is achievable only if the data cleanse sprint is authorized this week. <em>Your 9:30a with Kristy is the critical escalation point — come with the authorization request and resource ask ready.</em></div></div>
+      <div class="insight"><div class="ico" style="background:#e8f5e9">💡</div><div class="txt"><strong>Glean AI knowledge platform demo today at 1:00p — tribal knowledge capture is the anchor use case</strong> — ADM's manufacturing teams lose an estimated 6+ hours per week searching for process documentation, formulation specs, and prior test results scattered across SharePoint, Teams, and legacy plant systems. Knowledge that took years to accumulate is walking out the door with retiring engineers. Glean's AI search surfaces it all instantly — across every system, permission-aware, in plain language. <em>This directly addresses your tribal knowledge capture gap and maps to the $200–300M cost savings mandate.</em></div></div>
+      <div class="insight"><div class="ico" style="background:#e8f5e9">✅</div><div class="txt"><strong>Edge AI machine vision pilots at 97% defect detection — expansion to 12 plants approved</strong> — The 6 pilot facilities have validated quality improvement and yield uplift that translates to $18M annualized savings. Board has approved the next 6 plant deployments. This is on track to become one of the top contributors to the FY26 cost savings target and a model for ADM's digital-first plant operations strategy.</div></div>
+      <div class="insight"><div class="ico" style="background:#fde8e8">🔴</div><div class="txt"><strong>Knowledge fragmentation across Nutrition and Ag Services is compounding transformation risk</strong> — Cross-functional analytics teams in Chicago, Decatur, and overseas report spending up to 4.5 days per month re-finding analysis already completed by peer teams. Three duplicate demand modeling projects were identified in Q1 — none of the teams knew the others existed. <em>Today's Glean demo is the direct path to solving this — consider piloting with the D&A team before expanding to manufacturing ops.</em></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-hdr">👥 Leadership & Team Signals</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Person</th><th>Role</th><th>Top Item Today</th><th>Needs You</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Juan Luciano</strong></td><td>Chairman & CEO</td><td>Q2 earnings narrative · Cost savings momentum story</td><td><span class="tag tag-blue">FYI</span></td></tr>
+          <tr><td><strong>Kristy Folkwein</strong></td><td>Chief Information Officer</td><td>S/4HANA Nutrition go-live gate · AI board presentation prep</td><td><span class="tag tag-red">Due Today</span></td></tr>
+          <tr><td><strong>Leticia Goncalves</strong></td><td>President, Precision Fermentation & ADM Ventures</td><td>Data strategy for fermentation AI platform</td><td><span class="tag tag-blue">Collaborate</span></td></tr>
+          <tr><td><strong>Nutrition Segment Analytics Lead</strong></td><td>Director, Nutrition D&A</td><td>Gen AI flavor model Q2 results — ready for review</td><td><span class="tag tag-amber">Action</span></td></tr>
+          <tr><td><strong>Manufacturing Ops D&A Lead</strong></td><td>Sr. Manager, Plant Digital</td><td>Tribal knowledge backlog — 7 plants not yet onboarded</td><td><span class="tag tag-amber">Unblock</span></td></tr>
+          <tr><td><strong>CFO Office</strong></td><td>Finance & Cost Savings PMO</td><td>Q2 digital savings attestation — data needed from D&A</td><td><span class="tag tag-red">Due Today</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="footer-note">This is a vision of what your morning could look like — every program signal, every knowledge gap, every cost savings milestone surfaced automatically by Glean's Work AI platform. No more hunting across SharePoint, Teams, and plant systems. No more duplicate work across segments. Just ask. · Illustrative dashboard · ADM Digital & Analytics · April 2026</div>
+</div>
+<script>
+var latChart=echarts.init(document.getElementById('latencyChart'),null,{renderer:'svg'});
+latChart.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:function(p){var total=p.reduce(function(a,b){return a+b.value},0);return p[0].name+'<br>'+p.map(function(s){return s.marker+s.seriesName+': '+s.value}).join('<br>')+'<br><b>Total: '+total+' use cases</b>';}},legend:{bottom:0,textStyle:{fontSize:10,color:'#86868b'},itemWidth:12,itemHeight:8},grid:{left:70,right:16,top:16,bottom:40},xAxis:{type:'category',data:['Ag Services','Nutrition','Carb Solutions','ADM Ventures'],axisLabel:{fontSize:11,color:'#333'},axisLine:{lineStyle:{color:'#e8e8ed'}}},yAxis:{type:'value',axisLabel:{formatter:'{value}',fontSize:10,color:'#86868b'},splitLine:{lineStyle:{color:'#f0f0f2'}},axisLine:{show:false}},series:[{name:'Production',type:'bar',stack:'uc',barWidth:36,data:[8,6,5,3],itemStyle:{color:'#34c759'},label:{show:false}},{name:'Pilot / Testing',type:'bar',stack:'uc',barWidth:36,data:[4,5,3,2],itemStyle:{color:'#0072CE'},label:{show:false}},{name:'In Development',type:'bar',stack:'uc',barWidth:36,data:[3,4,2,2],itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]},label:{show:true,position:'top',formatter:function(p){return [15,15,10,7][p.dataIndex];},fontSize:11,fontWeight:700,color:'#1d1d1f'}}]});
+var bwChart=echarts.init(document.getElementById('bandwidthChart'),null,{renderer:'svg'});
+bwChart.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:170,right:20,top:10,bottom:10},xAxis:{type:'value',max:60,axisLabel:{formatter:'${value}M',fontSize:10,color:'#86868b'},splitLine:{lineStyle:{color:'#f0f0f2'}},axisLine:{show:false}},yAxis:{type:'category',data:['Tribal Knowledge Capture','Edge AI Quality','Demand Forecasting','Process Automation','Gen AI (Flavor)','S/4HANA Efficiency'].reverse(),axisLabel:{fontSize:11,color:'#333'},axisLine:{lineStyle:{color:'#e8e8ed'}}},series:[{type:'bar',barWidth:18,data:[{value:8,itemStyle:{color:'#d2d2d7',borderRadius:[0,4,4,0]}},{value:18,itemStyle:{color:'#0072CE',borderRadius:[0,4,4,0]}},{value:24,itemStyle:{color:'#0072CE',borderRadius:[0,4,4,0]}},{value:31,itemStyle:{color:'#004B87',borderRadius:[0,4,4,0]}},{value:38,itemStyle:{color:'#34c759',borderRadius:[0,4,4,0]}},{value:52,itemStyle:{color:'#34c759',borderRadius:[0,4,4,0]}}],label:{show:true,position:'right',formatter:'${c}M',fontSize:11,fontWeight:600,color:'#1d1d1f'}}]});
+var secRadar=echarts.init(document.getElementById('securityRadar'),null,{renderer:'svg'});
+secRadar.setOption({tooltip:{},radar:{indicator:[{name:'AI &\nGen AI',max:10},{name:'Data\nPlatform',max:10},{name:'ERP &\nProcess',max:10},{name:'Knowledge\nManagement',max:10},{name:'Edge AI\n& IoT',max:10},{name:'Digital\nCulture',max:10}],shape:'circle',splitArea:{areaStyle:{color:['rgba(0,75,135,0.02)','rgba(0,75,135,0.04)']}},axisLine:{lineStyle:{color:'#d2d2d7'}},splitLine:{lineStyle:{color:'#e8e8ed'}}},series:[{type:'radar',data:[{value:[8,8,7,3,6,7],name:'Current',areaStyle:{color:'rgba(0,75,135,0.12)'},lineStyle:{color:'#004B87',width:2},itemStyle:{color:'#004B87'}},{value:[10,10,10,10,10,10],name:'ADM Digital Target',lineStyle:{color:'#d2d2d7',width:1,type:'dashed'},itemStyle:{color:'#d2d2d7'},areaStyle:{opacity:0}}]}]});
+var threatChart=echarts.init(document.getElementById('threatChart'),null,{renderer:'svg'});
+threatChart.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:10,color:'#86868b'},itemWidth:12,itemHeight:8},grid:{left:50,right:16,top:16,bottom:40},xAxis:{type:'category',data:['W1 Feb','W2 Feb','W3 Feb','W4 Feb','W1 Mar','W2 Mar','W3 Mar','W4 Mar','W1 Apr','W2 Apr','W3 Apr','W4 Apr'],axisLabel:{fontSize:10,color:'#86868b'},axisLine:{lineStyle:{color:'#e8e8ed'}}},yAxis:{type:'value',axisLabel:{fontSize:10,color:'#86868b'},splitLine:{lineStyle:{color:'#f0f0f2'}},axisLine:{show:false}},series:[{name:'Data Quality Flags',type:'bar',stack:'total',barWidth:20,data:[2,2,3,2,3,3,2,3,3,2,4,3],itemStyle:{color:'#004B87',borderRadius:[4,4,0,0]}},{name:'Integration Issues',type:'bar',stack:'total',barWidth:20,data:[1,1,1,2,1,2,1,1,2,2,2,2],itemStyle:{color:'#ff9f0a',borderRadius:[4,4,0,0]}},{name:'Cybersecurity Alerts',type:'bar',stack:'total',barWidth:20,data:[0,1,0,1,1,0,1,0,1,0,1,1],itemStyle:{color:'#ff3b30',borderRadius:[4,4,0,0]}}]});
+var revChart=echarts.init(document.getElementById('revenueChart'),null,{renderer:'svg'});
+revChart.setOption({tooltip:{trigger:'axis',formatter:function(p){return p[0].name+': $'+p[0].value+'M saved'}},grid:{left:56,right:16,top:16,bottom:36},xAxis:{type:'category',data:["Q1'24","Q2'24","Q3'24","Q4'24","Q1'25","Q2'25","Q3'25","Q4'25","Q1'26"],axisLabel:{fontSize:10,color:'#86868b'},axisLine:{lineStyle:{color:'#e8e8ed'}}},yAxis:{type:'value',min:0,max:200,axisLabel:{formatter:'${value}M',fontSize:10,color:'#86868b'},splitLine:{lineStyle:{color:'#f0f0f2'}},axisLine:{show:false}},series:[{type:'bar',barWidth:24,data:[{value:18,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:28,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:42,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:58,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:76,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:94,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:115,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:138,itemStyle:{color:'#d2d2d7',borderRadius:[4,4,0,0]}},{value:148,itemStyle:{color:'#004B87',borderRadius:[4,4,0,0]}}],markLine:{data:[{yAxis:200,name:'FY26 Low Target'},{yAxis:300,name:'FY26 High Target'}],lineStyle:{color:'#ff9f0a',type:'dashed'},label:{formatter:'{b}',color:'#ff9f0a',fontSize:10}}}]});
+window.addEventListener('resize',function(){latChart.resize();bwChart.resize();secRadar.resize();threatChart.resize();revChart.resize();});
+</script>
+<script>
+function prepareChartsForPrint(){document.querySelectorAll('[_echarts_instance_]').forEach(function(el){var chart=echarts.getInstanceByDom(el);if(!chart)return;var img=new Image();img.src=chart.getDataURL({type:'png',pixelRatio:2});img.className='print-chart-img';img.style.cssText='width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;z-index:10;';el.dataset.prevPosition=el.style.position;el.style.position='relative';el.appendChild(img);});}
+function restoreChartsAfterPrint(){document.querySelectorAll('[_echarts_instance_]').forEach(function(el){var img=el.querySelector('.print-chart-img');if(!img)return;img.remove();el.style.position=el.dataset.prevPosition||'';delete el.dataset.prevPosition;});}
+window.addEventListener('beforeprint',prepareChartsForPrint);
+window.addEventListener('afterprint',restoreChartsAfterPrint);
+</script>
+</body>
+</html>
